@@ -107,7 +107,7 @@ function leagueOptions() {
 
 // ---------- render ----------
 function render() {
-  $("rating-val").textContent = +fRating.value ? (+fRating.value).toFixed(1) + "+" : "All";
+  $("rating-val").textContent = (+fRating.value).toFixed(1) + "+";
 
   const byRegion = d3.rollup(state.all.filter(p => passes(p, "region")), v => v.length, p => p.region);
   const total = d3.sum(byRegion.values());
@@ -157,7 +157,7 @@ function render() {
 
   const el = $("list");
   if (!rows.length) {
-    el.innerHTML = `<div class="empty">${state.all.length ? "No players match these filters. Lower the rating or widen the age group." : "No ratings for this day."}</div>`;
+    el.innerHTML = `<div class="empty">${state.all.length ? "No players match these filters. Ratings below 6.0 are not shown." : "No ratings for this day."}</div>`;
     return;
   }
   el.innerHTML = rows.slice(0, state.shown).map((p, i) => `
