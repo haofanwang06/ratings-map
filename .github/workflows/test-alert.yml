@@ -1,0 +1,17 @@
+name: Test Slack alert
+
+# One-off check that the Slack webhook works. Run by hand, then removed.
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post a test message
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          curl -sS -f -X POST -H 'Content-type: application/json' \
+            --data '{"text":"Test: the Ratings Map Slack alert is connected. No player news here."}' \
+            "$SLACK_WEBHOOK_URL" && echo "Posted"
