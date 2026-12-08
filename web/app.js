@@ -202,7 +202,7 @@ function setData(day) {
   if (left) {
     const now = new Date().toISOString(), next = day.toPlay.find(t => t > now);
     const live = day.toPlay.filter(t => t <= now).length;
-    note.innerHTML = `<b>Day in progress.</b> ${m.finished} of ${m.scheduled} matches finished${live ? `, ${live} being played` : ""}${next ? `, next kick-off ${new Date(next).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}` : ""}. Ratings appear after full time; this updates ${HOSTED ? "about once an hour" : "every 10 minutes"}.`;
+    note.innerHTML = `<b>Day in progress.</b> ${m.finished} of ${m.scheduled} matches finished${live ? `, ${live} being played` : ""}${next ? `, next kick-off ${new Date(next).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}` : ""}. Ratings appear after full time; this updates ${HOSTED ? "about every 30 minutes" : "every 10 minutes"}.`;
     clearTimeout(state.auto);
     state.auto = setTimeout(() => { if (state.date === day.date) scrape(false); }, 10 * 60 * 1000);
   }

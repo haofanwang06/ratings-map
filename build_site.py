@@ -12,6 +12,7 @@ import shutil
 import sys
 from datetime import datetime, timedelta, timezone
 
+import alerts
 import server
 
 KEEP_DAYS = 45  # older days drop off the public site
@@ -44,6 +45,7 @@ def main():
             print(f"{day}: {saved['matches']}, {len(saved['performances'])} ratings")
 
     cutoff = (today - timedelta(days=KEEP_DAYS)).isoformat()
+    alerts.run(wanted, cutoff)
     shutil.rmtree(OUT, ignore_errors=True)
     (OUT / "days").mkdir(parents=True)
     days = []
@@ -53,6 +55,8 @@ def main():
             continue
         shutil.copy(path, OUT / "days" / path.name)
         days.append(path.stem)
+    # Kept with the site so the next run knows who has been announced already.
+    shutil.copy(alerts.SEEN, OUT / "alerted.json")
     server.save(OUT / "index.json", {"days": days, "updated": datetime.now(timezone.utc).isoformat(timespec="seconds")})
     print(f"{len(days)} days on the site")
 

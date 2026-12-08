@@ -1,12 +1,13 @@
 name: Update ratings map
 
-# Every hour: fetch today's and yesterday's ratings, then publish the site.
+# Every 30 minutes: fetch today's and yesterday's ratings, then publish the site and
+# post a Slack alert for any new under-23 player rated 9.0 or higher.
 # The site is the web/ folder plus the saved days, pushed to the gh-pages
 # branch as a single commit each time, so the repository doesn't grow.
 
 on:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "7,37 * * * *"
   workflow_dispatch:
     inputs:
       days:
@@ -43,13 +44,14 @@ jobs:
       - name: Bring back the days already on the site
         run: |
           if git fetch --depth 1 origin gh-pages 2>/dev/null; then
-            git archive FETCH_HEAD data/days 2>/dev/null | tar -x || true
+            git archive FETCH_HEAD data 2>/dev/null | tar -x || true
           fi
           ls data/days 2>/dev/null | wc -l
 
       - name: Fetch ratings
         env:
           DAYS: ${{ inputs.days || '2' }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
         run: python build_site.py --days "$DAYS"
 
       - name: Publish
