@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ratings Map</title>
+<link rel="preconnect" href="https://api.fontshare.com">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@600,700&f[]=satoshi@500,700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"></span>
+    <div>
+      <h1>Ratings Map</h1>
+      <p>Every FotMob player rating, by matchday</p>
+    </div>
+  </div>
+
+  <div class="datebar">
+    <button id="prev" class="icon" aria-label="Previous day">&larr;</button>
+    <label class="date">
+      <span id="date-label">—</span>
+      <input type="date" id="date" aria-label="Match day">
+    </label>
+    <button id="next" class="icon" aria-label="Next day">&rarr;</button>
+  </div>
+
+  <div class="right">
+    <span id="status" class="status"></span>
+    <button id="refresh" class="btn" hidden>Refresh</button>
+  </div>
+</header>
+
+<section class="filters">
+  <div class="group">
+    <span class="lbl">Region</span>
+    <div class="chips" id="regions"></div>
+  </div>
+  <div class="group">
+    <span class="lbl">Age</span>
+    <div class="chips" id="ages"></div>
+  </div>
+  <div class="group">
+    <span class="lbl">Rating <b id="rating-val">All</b></span>
+    <input type="range" id="rating" min="0" max="9.5" step="0.5" value="0" aria-label="Lowest rating">
+  </div>
+  <div class="group grow">
+    <select id="league" aria-label="League"><option value="">All leagues</option></select>
+    <input type="search" id="q" placeholder="Search player, team, nationality" aria-label="Search">
+  </div>
+</section>
+
+<main>
+  <section class="left">
+    <div class="headrow">
+      <div class="hero">
+        <span class="eyebrow" id="hero-eyebrow">Matchday</span>
+        <h2 class="echo" id="hero-date">&nbsp;</h2>
+      </div>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="progress" id="progress" hidden></div>
+    <div class="mapcard" id="mapcard">
+      <svg id="map" role="img" aria-label="World map of player ratings"></svg>
+      <div class="zoom">
+        <button id="zin" aria-label="Zoom in">+</button>
+        <button id="zout" aria-label="Zoom out">−</button>
+        <button id="zreset" aria-label="Reset zoom">1:1</button>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--r-blue)"></i>9.0+</span>
+        <span><i style="background:var(--r-green)"></i>7.0–8.9</span>
+        <span><i style="background:var(--r-orange)"></i>5.0–6.9</span>
+        <span><i style="background:var(--r-red)"></i>Below 5</span>
+        <span class="hint">Pin colour: best rating at that ground</span>
+      </div>
+      <div class="tip" id="tip" hidden></div>
+      <div class="overlay" id="overlay" hidden>
+        <div class="box">
+          <h2 id="ov-title"></h2>
+          <p id="ov-text"></p>
+          <div class="bar" id="ov-bar"><i></i></div>
+          <button class="btn solid" id="ov-btn" hidden></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="panel-head">
+      <div>
+        <h2 id="list-title">Players</h2>
+        <p id="list-sub"></p>
+      </div>
+      <div class="sort" role="group" aria-label="Sort">
+        <button data-sort="rating" class="on">Rating</button>
+        <button data-sort="age">Youngest</button>
+      </div>
+    </div>
+    <div id="venue" class="venue" hidden></div>
+    <div class="list" id="list"></div>
+  </aside>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
