@@ -1,13 +1,11 @@
 name: Update ratings map
 
-# Every 30 minutes: fetch today's and yesterday's ratings, then publish the site and
+# Started every 30 minutes by clock.yml: fetch today's and yesterday's ratings, then publish the site and
 # post the Slack alerts listed in alerts.py.
 # The site is the web/ folder plus the saved days, pushed to the gh-pages
 # branch as a single commit each time, so the repository doesn't grow.
 
 on:
-  schedule:
-    - cron: "7,37 * * * *"
   workflow_dispatch:
     inputs:
       days:

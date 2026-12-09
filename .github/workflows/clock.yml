@@ -1,0 +1,53 @@
+name: Clock
+
+# GitHub's own "schedule" trigger skips most runs, so this job is the timer.
+# It starts "Update ratings map" every 30 minutes for five hours, then starts
+# a fresh copy of itself and ends (a job may not run longer than six hours).
+# Nothing outside GitHub is involved, so it keeps going with every laptop off.
+#
+# If the chain ever breaks (a GitHub outage, a cancelled run), the schedule
+# below starts it again the next time GitHub honours it. A copy that finds
+# another one already running stops straight away, so there is only ever one.
+
+on:
+  workflow_dispatch:
+    inputs:
+      handoff:
+        description: Set by the clock itself when it restarts. Leave empty.
+        default: ""
+  schedule:
+    - cron: "23 * * * *"
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Stop if another clock is already running
+        id: check
+        if: inputs.handoff != 'yes'
+        run: |
+          others=$(gh run list --workflow clock.yml --status in_progress --json databaseId \
+            --jq "[.[] | select(.databaseId != $GITHUB_RUN_ID)] | length")
+          echo "Other clocks running: $others"
+          if [ "$others" != "0" ]; then echo "stop=yes" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Start an update every 30 minutes
+        if: steps.check.outputs.stop != 'yes'
+        run: |
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            gh workflow run update.yml || echo "Could not start the update this time"
+            echo "Tick $i at $(date -u +%H:%M)"
+            sleep 1800
+          done
+
+      - name: Hand over to a fresh clock
+        if: always() && steps.check.outputs.stop != 'yes' && !cancelled()
+        run: gh workflow run clock.yml -f handoff=yes
