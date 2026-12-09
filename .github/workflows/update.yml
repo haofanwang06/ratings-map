@@ -1,7 +1,7 @@
 name: Update ratings map
 
 # Every 30 minutes: fetch today's and yesterday's ratings, then publish the site and
-# post a Slack alert for any new under-23 player rated 9.0 or higher.
+# post the Slack alerts listed in alerts.py.
 # The site is the web/ folder plus the saved days, pushed to the gh-pages
 # branch as a single commit each time, so the repository doesn't grow.
 
@@ -52,6 +52,10 @@ jobs:
         env:
           DAYS: ${{ inputs.days || '2' }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          # Optional: set any of these secrets to send that alert to its own channel.
+          SLACK_WEBHOOK_URL_INDONESIA: ${{ secrets.SLACK_WEBHOOK_URL_INDONESIA }}
+          SLACK_WEBHOOK_URL_NIGERIA: ${{ secrets.SLACK_WEBHOOK_URL_NIGERIA }}
+          SLACK_WEBHOOK_URL_USA: ${{ secrets.SLACK_WEBHOOK_URL_USA }}
         run: python build_site.py --days "$DAYS"
 
       - name: Publish

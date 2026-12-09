@@ -1,9 +1,12 @@
-"""Slack alert for standout young players. Called by build_site.py.
+"""Slack alerts for standout young players. Called by build_site.py.
 
-Posts one message listing every player under MAX_AGE rated MIN_RATING or
-higher that hasn't been announced before. The webhook address comes from the
-SLACK_WEBHOOK_URL setting (a repository secret on GitHub); without it nothing
-is sent, and what would have been sent is printed instead.
+Each entry in ALERTS is its own alert with its own Slack message. A run posts
+one message per alert, listing the players that alert hasn't announced before.
+
+The webhook address comes from the SLACK_WEBHOOK_URL setting (a repository
+secret on GitHub). An alert can go to a different channel by giving it its own
+secret, named in "webhook" below. With no address nothing is sent, and what
+would have been sent is printed instead.
 """
 
 import json
@@ -12,9 +15,19 @@ import urllib.request
 
 import server
 
-MIN_RATING = 9.0
-MAX_AGE = 23     # under 23
-SEEN = server.ROOT / "data" / "alerted.json"   # performance key -> match day
+# "country" is FotMob's three-letter code. A player matches a country alert if
+# it is their nationality OR the country of the league the match was in.
+ALERTS = [
+    {"id": "u23", "title": "U23 rated 9.0+", "min": 9.0, "under": 23},
+    {"id": "idn", "title": "Indonesia: U23 rated 8.5+", "min": 8.5, "under": 23, "country": "IDN",
+     "webhook": "SLACK_WEBHOOK_URL_INDONESIA"},
+    {"id": "nga", "title": "Nigeria: U23 rated 8.5+", "min": 8.5, "under": 23, "country": "NGA",
+     "webhook": "SLACK_WEBHOOK_URL_NIGERIA"},
+    {"id": "usa", "title": "USA: U23 rated 8.5+", "min": 8.5, "under": 23, "country": "USA",
+     "webhook": "SLACK_WEBHOOK_URL_USA"},
+]
+SEEN = server.ROOT / "data" / "alerted.json"   # who has been announced -> match day
+FOREVER = "9999-12-31"
 
 
 def esc(s):
@@ -30,38 +43,56 @@ def line(p):
             f"<https://www.fotmob.com/players/{p['playerId']}|FotMob profile>")
 
 
-def standouts(day):
-    saved = server.load(server.DAYS / f"{day}.json") or {}
-    return [p for p in saved.get("performances", [])
-            if p["rating"] >= MIN_RATING and p["age"] is not None and p["age"] < MAX_AGE]
+def matches(alert, p):
+    if p["rating"] < alert["min"] or p["age"] is None or p["age"] >= alert["under"]:
+        return False
+    country = alert.get("country")
+    return not country or p.get("natCode") == country or p.get("country") == country
+
+
+def seen_key(alert, p):
+    # The first alert was the only one to begin with, so its entries have no prefix.
+    return p["key"] if alert["id"] == "u23" else f'{alert["id"]}:{p["key"]}'
+
+
+def post(url, text):
+    req = urllib.request.Request(url, data=json.dumps({"text": text}).encode("utf-8"),
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=30):
+        pass
 
 
 def run(days, keep_after):
     """Announce new standouts from these days. keep_after: forget days before this."""
-    first_run = not SEEN.exists()
+    existed = SEEN.exists()
     seen = {k: d for k, d in (server.load(SEEN) or {}).items() if d >= keep_after}
-    new = [(p, day) for day in sorted(days) for p in standouts(day) if p["key"] not in seen]
-    new.sort(key=lambda x: -x[0]["rating"])
-    url = os.environ.get("SLACK_WEBHOOK_URL", "").strip()
+    perfs = [(p, day) for day in sorted(days)
+             for p in (server.load(server.DAYS / f"{day}.json") or {}).get("performances", [])]
 
-    if new and not first_run:
-        title = f":star: *{len(new)} U{MAX_AGE} {'player' if len(new) == 1 else 'players'} rated {MIN_RATING:.1f}+*"
-        text = title + "\n\n" + "\n\n".join(line(p) for p, _ in new)
-        if url:
-            req = urllib.request.Request(url, data=json.dumps({"text": text}).encode("utf-8"),
-                                         headers={"Content-Type": "application/json"})
-            try:
-                with urllib.request.urlopen(req, timeout=30):
-                    print(f"Slack: announced {len(new)}")
-            except OSError as e:
-                # Not marked as seen, so the next run tries again.
-                print(f"Slack: could not send ({e})")
-                return
-        else:
-            print("Slack: SLACK_WEBHOOK_URL is not set. Would have sent:\n" + text)
-    elif first_run:
-        # Don't announce the backlog the first time this runs.
-        print(f"Slack: first run, {len(new)} existing standouts noted without announcing")
+    for alert in ALERTS:
+        started = f'started:{alert["id"]}'
+        # An alert's first run only notes who already qualifies, so switching
+        # one on doesn't flood the channel with the last two days.
+        first_run = started not in seen and not (alert["id"] == "u23" and existed)
+        new = [(p, day) for p, day in perfs if matches(alert, p) and seen_key(alert, p) not in seen]
+        new.sort(key=lambda x: -x[0]["rating"])
+        seen[started] = FOREVER
 
-    seen.update({p["key"]: day for p, day in new})
+        if first_run:
+            print(f'Slack [{alert["id"]}]: first run, {len(new)} existing noted without announcing')
+        elif new:
+            text = f':star: *{alert["title"]}* ({len(new)})\n\n' + "\n\n".join(line(p) for p, _ in new)
+            url = (os.environ.get(alert.get("webhook", ""), "") or os.environ.get("SLACK_WEBHOOK_URL", "")).strip()
+            if not url:
+                print(f'Slack [{alert["id"]}]: no webhook set. Would have sent:\n{text}')
+            else:
+                try:
+                    post(url, text)
+                    print(f'Slack [{alert["id"]}]: announced {len(new)}')
+                except OSError as e:
+                    # Not marked as seen, so the next run tries again.
+                    print(f'Slack [{alert["id"]}]: could not send ({e})')
+                    continue
+        seen.update({seen_key(alert, p): day for p, day in new})
+
     server.save(SEEN, seen)
