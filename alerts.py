@@ -15,19 +15,19 @@ import server
 MIN_RATING = 9.0
 MAX_AGE = 23     # under 23
 SEEN = server.ROOT / "data" / "alerted.json"   # performance key -> match day
-SITE = "https://haofanwang06.github.io/ratings-map/"
 
 
 def esc(s):
     return str(s or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-def line(p, day):
+def line(p):
     extras = [f"{p['goals']}G" if p["goals"] else "", f"{p['assists']}A" if p["assists"] else ""]
     extras = " ".join(x for x in extras if x)
-    return (f"*{p['rating']:.1f}*  <https://www.fotmob.com/players/{p['playerId']}|{esc(p['name'])}> "
+    return (f"*{p['rating']:.1f}*  *{esc(p['name'])}* "
             f"({p['age']}, {esc(p['nat'])})" + (f"  ·  {extras}" if extras else "") +
-            f"\n{esc(p['team'])} {p['score'].replace('-', '–')} {esc(p['opp'])}  ·  {esc(p['league'])}  ·  <{SITE}#{day}|map>")
+            f"\n{esc(p['team'])} {p['score'].replace('-', '–')} {esc(p['opp'])}  ·  {esc(p['league'])}  ·  "
+            f"<https://www.fotmob.com/players/{p['playerId']}|FotMob profile>")
 
 
 def standouts(day):
@@ -46,7 +46,7 @@ def run(days, keep_after):
 
     if new and not first_run:
         title = f":star: *{len(new)} U{MAX_AGE} {'player' if len(new) == 1 else 'players'} rated {MIN_RATING:.1f}+*"
-        text = title + "\n\n" + "\n\n".join(line(p, day) for p, day in new)
+        text = title + "\n\n" + "\n\n".join(line(p) for p, _ in new)
         if url:
             req = urllib.request.Request(url, data=json.dumps({"text": text}).encode("utf-8"),
                                          headers={"Content-Type": "application/json"})
